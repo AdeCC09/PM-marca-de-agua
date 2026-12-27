@@ -15,6 +15,7 @@ fieldset{border:0;padding:0;margin:16px 0}legend{font-weight:600;margin-bottom:8
 .esq{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .esq label{background:var(--soft);padding:10px;border-radius:8px}
 input{accent-color:var(--or)}input[type=range]{width:100%}
+.dato{box-sizing:border-box;width:100%;padding:10px;margin-top:8px;font:inherit;border:1px solid var(--or);border-radius:8px;background:var(--soft);color:var(--fg)}
 #res img{max-width:100%;display:block;margin:16px auto 8px}
 #res a{display:block;text-align:center;padding:14px;border-radius:10px;background:var(--or);color:#fff;font-weight:700;text-decoration:none}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:var(--or);color:#fff;font:700 1rem system-ui;cursor:pointer}
@@ -28,7 +29,12 @@ button:disabled{opacity:.4;cursor:default}
 <label><input type="checkbox" value="1,0"> Arriba derecha</label>
 <label><input type="checkbox" value="0,1"> Abajo izquierda</label>
 <label><input type="checkbox" value="1,1" checked> Abajo derecha</label></div></fieldset>
-<label>Tamaño de la marca: <output id="ot">22 %</output><input type="range" id="t" min="10" max="40" value="22"></label>
+<label>Tamaño de la marca: <output id="ot">22 %</output><input type="range" id="t" min="6" max="40" value="22"></label>
+<fieldset><legend><label><input type="checkbox" id="ver" checked> Mostrar datos de contacto</label></legend>
+<div class="esq">
+<label><input type="checkbox" id="fondo" checked> Recuadro blanco</label><span></span>
+<label><input type="radio" name="color" value="#000000" checked> Texto negro</label>
+<label><input type="radio" name="color" value="#ffffff"> Texto blanco</label></div></fieldset>
 <p>Para guardar, pulsa "Descargar" o mantén pulsada la foto.</p>
 <button id="todas" hidden>Descargar todas</button>
 <div id="res" aria-live="polite"></div>
@@ -44,9 +50,16 @@ function marcar(f){
   const c=document.createElement('canvas'),x=c.getContext('2d');
   c.width=i.naturalWidth;c.height=i.naturalHeight;x.drawImage(i,0,0);
   const l=Math.min(c.width,c.height),s=l*$('t').value/100,m=l*MARGEN;
-  document.querySelectorAll('.esq input:checked').forEach(e=>{
+  document.querySelectorAll('.esq input[value*=","]:checked').forEach(e=>{
    const [p,q]=e.value.split(',').map(Number);
-   x.drawImage(logo,p?c.width-s-m:m,q?c.height-s-m:m,s,s);});
+   const t=$('ver').checked?['605 091 188 - 605 091 189','gmoraga5@hotmail.com','Roda de Berà']:[];
+   let fs=s*.19,pad=s*.08,tw=0;
+   x.font='bold '+fs+'px Arial';t.forEach(v=>tw=Math.max(tw,x.measureText(v).width));
+   const ancho=s+(t.length?pad*3+tw:0),k=Math.min(1,(c.width-2*m)/ancho);
+   x.save();x.translate(p?c.width-m-ancho*k:m,q?c.height-m-s*k:m);x.scale(k,k);
+   if(t.length){if($('fondo').checked){x.fillStyle='rgba(255,255,255,.9)';x.fillRect(s/2,(s-fs*1.35*t.length-pad)/2,ancho-s/2,fs*1.35*t.length+pad);}
+    x.fillStyle=document.querySelector('[name=color]:checked').value;x.textBaseline='middle';t.forEach((v,n)=>x.fillText(v,s+pad*1.5,s/2+(n-(t.length-1)/2)*fs*1.35));}
+   x.drawImage(logo,0,0,s,s);x.restore();});
   URL.revokeObjectURL(u);
   const url=c.toDataURL('image/jpeg',.92),v=new Image(),a=document.createElement('a');
   v.src=url;v.alt=f.name+' con marca de agua';
@@ -58,7 +71,7 @@ function marcar(f){
 }
 $('f').onchange=e=>{fotos=[...e.target.files];repintar();$('nombre').textContent='Subir otras fotos'};
 function repintar(){$('ot').textContent=$('t').value+' %';$('res').textContent='';fotos.forEach(marcar)}
-document.querySelectorAll('.esq input,#t').forEach(e=>e.onchange=repintar);
+document.querySelectorAll('.esq input,#t,#ver').forEach(e=>e.onchange=repintar);
 $('todas').onclick=async()=>{
  const b=$('todas'),as=[...document.querySelectorAll('#res a')];b.disabled=true;
  for(let n=0;n<as.length;n++){b.textContent='Descargando '+(n+1)+' de '+as.length;as[n].click();await new Promise(r=>setTimeout(r,700));}
